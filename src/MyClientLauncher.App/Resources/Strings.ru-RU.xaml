@@ -1,0 +1,11 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <sys:String x:Key="NavHome">Главная</sys:String>
+    <sys:String x:Key="NavSettings">Настройки</sys:String>
+    <sys:String x:Key="NavAccounts">Аккаунты</sys:String>
+    <sys:String x:Key="NavLogs">Журнал</sys:String>
+    <sys:String x:Key="NavDiagnostics">Диагностика</sys:String>
+    <sys:String x:Key="NavAbout">О программе</sys:String>
+    <sys:String x:Key="Play">Играть</sys:String>
+    <sys:String x:Key="Update">Обновить</sys:String>
+    <sys:String x:Key="Repair">Восстановить файлы</sys:String>
+</ResourceDictionary>

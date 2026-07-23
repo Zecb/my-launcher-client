@@ -1,0 +1,249 @@
+<Window x:Class="MyClientLauncher.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:core="clr-namespace:MyClientLauncher.Core;assembly=MyClientLauncher.Core"
+        Title="MyClient Launcher"
+        Width="1240" Height="780" MinWidth="980" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Background="{StaticResource PanelBrush}" Padding="10">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Top" Margin="8,18,8,28">
+                    <Border Width="54" Height="54" CornerRadius="14" Background="{StaticResource AccentBrush}" HorizontalAlignment="Left">
+                        <TextBlock Text="MC" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="{Binding ProductName}" FontSize="19" FontWeight="SemiBold" Margin="0,12,0,0" />
+                    <TextBlock Text="Безопасный Minecraft launcher" Foreground="{StaticResource MutedTextBrush}" FontSize="11" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Bottom" Margin="8">
+                    <TextBlock Text="Лаунчер" Foreground="{StaticResource MutedTextBrush}" />
+                    <TextBlock Text="{Binding LauncherVersion, StringFormat=v{0}}" />
+                </StackPanel>
+                <StackPanel>
+                    <Button Style="{StaticResource NavigationButton}" Content="{DynamicResource NavHome}" Command="{Binding NavigateCommand}" CommandParameter="Home" />
+                    <Button Style="{StaticResource NavigationButton}" Content="{DynamicResource NavSettings}" Command="{Binding NavigateCommand}" CommandParameter="Settings" />
+                    <Button Style="{StaticResource NavigationButton}" Content="{DynamicResource NavAccounts}" Command="{Binding NavigateCommand}" CommandParameter="Accounts" />
+                    <Button Style="{StaticResource NavigationButton}" Content="{DynamicResource NavLogs}" Command="{Binding NavigateCommand}" CommandParameter="Logs" />
+                    <Button Style="{StaticResource NavigationButton}" Content="{DynamicResource NavDiagnostics}" Command="{Binding NavigateCommand}" CommandParameter="Diagnostics" />
+                    <Button Style="{StaticResource NavigationButton}" Content="{DynamicResource NavAbout}" Command="{Binding NavigateCommand}" CommandParameter="About" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="72" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Border Grid.Row="0" BorderBrush="#22304A" BorderThickness="0,0,0,1" Padding="24,12">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="38" Height="38" CornerRadius="19" Background="#334155" Margin="8">
+                            <TextBlock Text="●" Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" MinWidth="100">
+                            <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" />
+                            <TextBlock Text="Microsoft" FontSize="11" Foreground="{StaticResource MutedTextBrush}" />
+                        </StackPanel>
+                        <Button Content="Войти" Command="{Binding SignInCommand}" />
+                        <Button Content="Выйти" Style="{StaticResource SecondaryButton}" Command="{Binding SignOutCommand}" />
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding StatusMessage}" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding InformationMessage}" Foreground="{StaticResource MutedTextBrush}" FontSize="12" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedPageIndex}" Margin="24">
+                <TabItem>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Style="{StaticResource Card}" BorderBrush="#F59E0B" BorderThickness="1"
+                                    Visibility="{Binding NeedsInitialSetup, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <StackPanel>
+                                    <TextBlock Text="Первоначальная настройка" FontSize="20" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding MissingConfiguration}" Foreground="#FBBF24" Margin="0,6,0,14" />
+                                    <TextBlock Text="{Binding FirstRun.CurrentStepTitle, StringFormat=Шаг: {0}}" FontSize="16" />
+                                    <TextBlock Text="Выберите папку клиента и Java на странице настроек, выполните вход, проверьте соединение и установите клиент кнопками ниже." Foreground="{StaticResource MutedTextBrush}" Margin="0,6" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Назад" Style="{StaticResource SecondaryButton}" Command="{Binding FirstRun.PreviousCommand}" />
+                                        <Button Content="Далее" Command="{Binding FirstRun.NextCommand}" />
+                                        <Button Content="Завершить мастер" Command="{Binding FinishFirstRunCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0">
+                                    <StackPanel>
+                                        <TextBlock Text="VURST VISUAL CLIENT" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" />
+                                        <TextBlock Text="Играй. Обновляйся. Оставайся в безопасности." FontSize="30" FontWeight="SemiBold" Margin="0,10,0,20" />
+                                        <WrapPanel>
+                                            <Button Content="{DynamicResource Play}" Command="{Binding PlayCommand}" MinWidth="180" FontSize="16" />
+                                            <Button Content="{DynamicResource Update}" Command="{Binding UpdateClientCommand}" Style="{StaticResource SecondaryButton}" />
+                                            <Button Content="{DynamicResource Repair}" Command="{Binding RepairCommand}" Style="{StaticResource SecondaryButton}" />
+                                            <Button Content="Отмена" Command="{Binding CancelCommand}" Style="{StaticResource SecondaryButton}" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0">
+                                    <StackPanel>
+                                        <TextBlock Text="Версии" FontSize="18" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding ClientVersion, StringFormat=Клиент: {0}}" Margin="0,10,0,0" />
+                                        <TextBlock Text="{Binding MinecraftVersion, StringFormat=Minecraft: {0}}" />
+                                        <TextBlock Text="{Binding LauncherUpdateVersion, StringFormat=Лаунчер: {0}}" />
+                                        <Button Content="Проверить лаунчер" Command="{Binding CheckLauncherUpdateCommand}" Style="{StaticResource SecondaryButton}" Margin="0,12,0,0" />
+                                        <Button Content="Скачать обновление" Command="{Binding DownloadLauncherUpdateCommand}" />
+                                        <Button Content="Перезапустить и применить" Command="{Binding RestartToUpdateCommand}" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <DockPanel><TextBlock Text="Общий прогресс" /><TextBlock DockPanel.Dock="Right" Text="{Binding OverallProgress, StringFormat={}{0:0}%}" /></DockPanel>
+                                    <ProgressBar Value="{Binding OverallProgress}" Maximum="100" />
+                                    <DockPanel><TextBlock Text="Текущий файл" /><TextBlock DockPanel.Dock="Right" Text="{Binding CurrentFile}" /></DockPanel>
+                                    <ProgressBar Value="{Binding CurrentFileProgress}" Maximum="100" />
+                                    <WrapPanel Margin="0,8,0,0">
+                                        <TextBlock Text="{Binding DownloadSpeed, StringFormat=Скорость: {0}}" Margin="0,0,24,0" />
+                                        <TextBlock Text="{Binding RemainingSize, StringFormat=Осталось: {0}}" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="Новости" Style="{StaticResource SectionTitle}" />
+                            <ItemsControl ItemsSource="{Binding NewsItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Card}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding PublishedAtUtc, StringFormat={}{0:dd.MM.yyyy}}" Foreground="{StaticResource MutedTextBrush}" />
+                                                <TextBlock Text="{Binding Body}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                                                <Button Content="Открыть новость" HorizontalAlignment="Left"
+                                                        Command="{Binding DataContext.OpenNewsLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Настройки" Style="{StaticResource SectionTitle}" />
+                            <Border Style="{StaticResource Card}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Text="RAM, минимум / максимум (МБ)" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal"><TextBox Width="120" Text="{Binding Settings.MinimumRamMb}" /><TextBox Width="120" Text="{Binding Settings.MaximumRamMb}" /></StackPanel>
+                                    <TextBlock Grid.Row="1" Text="Размер окна" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal"><TextBox Width="120" Text="{Binding Settings.WindowWidth}" /><TextBox Width="120" Text="{Binding Settings.WindowHeight}" /><CheckBox Content="Полный экран" IsChecked="{Binding Settings.FullScreen}" /></StackPanel>
+                                    <TextBlock Grid.Row="2" Text="Папка клиента" VerticalAlignment="Center" /><DockPanel Grid.Row="2" Grid.Column="1"><Button DockPanel.Dock="Right" Content="Выбрать…" Command="{Binding Settings.ChooseClientDirectoryCommand}" /><TextBox Text="{Binding Settings.ClientDirectory}" /></DockPanel>
+                                    <TextBlock Grid.Row="3" Text="Java (javaw.exe)" VerticalAlignment="Center" /><StackPanel Grid.Row="3" Grid.Column="1"><DockPanel><Button DockPanel.Dock="Right" Content="Выбрать…" Command="{Binding Settings.ChooseJavaCommand}" /><TextBox Text="{Binding Settings.JavaPath}" /></DockPanel><Button Content="Повторить поиск Java" Command="{Binding Settings.DiscoverJavaCommand}" HorizontalAlignment="Left" /><TextBlock Text="{Binding Settings.JavaDescription}" Foreground="{StaticResource MutedTextBrush}" /></StackPanel>
+                                    <TextBlock Grid.Row="4" Text="Дополнительные JVM-аргументы" VerticalAlignment="Center" /><TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Settings.AdditionalJvmArguments}" />
+                                    <TextBlock Grid.Row="5" Text="Дополнительные игровые аргументы" VerticalAlignment="Center" /><TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Settings.AdditionalGameArguments}" />
+                                    <TextBlock Grid.Row="6" Text="Канал обновлений" VerticalAlignment="Center" /><ComboBox Grid.Row="6" Grid.Column="1" SelectedValue="{Binding Settings.UpdateChannel}" SelectedValuePath="Tag"><ComboBoxItem Content="stable" Tag="{x:Static core:UpdateChannel.Stable}" /><ComboBoxItem Content="beta" Tag="{x:Static core:UpdateChannel.Beta}" /></ComboBox>
+                                    <TextBlock Grid.Row="7" Text="Параллельные загрузки" VerticalAlignment="Center" /><TextBox Grid.Row="7" Grid.Column="1" Width="120" HorizontalAlignment="Left" Text="{Binding Settings.ParallelDownloads}" />
+                                    <TextBlock Grid.Row="8" Text="Режим управления" VerticalAlignment="Center" /><StackPanel Grid.Row="8" Grid.Column="1" Orientation="Horizontal"><ComboBox SelectedValue="{Binding Settings.ManagementMode}" SelectedValuePath="Tag"><ComboBoxItem Content="Managed Files Only" Tag="{x:Static core:ClientManagementMode.ManagedFilesOnly}" /><ComboBoxItem Content="Strict Modpack" Tag="{x:Static core:ClientManagementMode.StrictModpack}" /></ComboBox><Button Content="Безопасно включить Strict" Command="{Binding Settings.EnableStrictModeCommand}" /></StackPanel>
+                                    <TextBlock Grid.Row="9" Text="Язык" VerticalAlignment="Center" /><ComboBox Grid.Row="9" Grid.Column="1" SelectedValue="{Binding Settings.Language}" SelectedValuePath="Tag"><ComboBoxItem Content="Русский" Tag="ru-RU" /><ComboBoxItem Content="English" Tag="en-US" /></ComboBox>
+                                    <StackPanel Grid.Row="10" Grid.ColumnSpan="2" Orientation="Horizontal"><CheckBox Content="Сворачивать после запуска" IsChecked="{Binding Settings.MinimizeAfterLaunch}" /><CheckBox Content="Закрывать после запуска" IsChecked="{Binding Settings.CloseAfterLaunch}" /><CheckBox Content="Показывать игровой лог" IsChecked="{Binding Settings.ShowGameLog}" /></StackPanel>
+                                </Grid>
+                            </Border>
+                            <Button Content="Сохранить настройки" Command="{Binding Settings.SaveCommand}" HorizontalAlignment="Left" />
+                            <TextBlock Text="{Binding Settings.SaveStatus}" Foreground="{StaticResource MutedTextBrush}" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem>
+                    <StackPanel>
+                        <TextBlock Text="Аккаунты" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="Пароль Microsoft никогда не запрашивается лаунчером. Токен-кеш защищён Windows DPAPI." Foreground="{StaticResource MutedTextBrush}" Margin="0,0,0,12" />
+                        <ItemsControl ItemsSource="{Binding Accounts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Card}">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                <Button Content="Выбрать" Command="{Binding DataContext.SwitchAccountCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                                <Button Content="Удалить" Style="{StaticResource SecondaryButton}" Command="{Binding DataContext.RemoveAccountCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                            <StackPanel><TextBlock Text="{Binding UserName}" FontSize="17" FontWeight="SemiBold" /><TextBlock Text="{Binding MinecraftUuid}" Foreground="{StaticResource MutedTextBrush}" /></StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="Добавить Microsoft-аккаунт" Command="{Binding SignInCommand}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </TabItem>
+
+                <TabItem>
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <TextBlock Text="Журнал игры" Style="{StaticResource SectionTitle}" />
+                        <ListBox Grid.Row="1" ItemsSource="{Binding GameLog}" Background="#080D18" Foreground="#CBD5E1" FontFamily="Consolas" BorderThickness="0" />
+                        <Button Grid.Row="2" Content="Открыть папку логов" Command="{Binding OpenLogsCommand}" HorizontalAlignment="Left" />
+                    </Grid>
+                </TabItem>
+
+                <TabItem>
+                    <StackPanel>
+                        <TextBlock Text="Диагностика" Style="{StaticResource SectionTitle}" />
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding LauncherVersion, StringFormat=Версия лаунчера: {0}}" />
+                                <TextBlock Text="{Binding ClientVersion, StringFormat=Версия клиента: {0}}" />
+                                <TextBlock Text="{Binding MinecraftVersion, StringFormat=Minecraft: {0}}" />
+                                <TextBlock Text="{Binding Settings.ClientDirectory, StringFormat=Папка клиента: {0}}" />
+                                <TextBlock Text="{Binding Settings.JavaPath, StringFormat=Java: {0}}" />
+                                <TextBlock Text="{Binding Settings.JavaDescription, StringFormat=Обнаружено: {0}}" />
+                                <TextBlock Text="{Binding OperatingSystem, StringFormat=ОС: {0}}" />
+                                <TextBlock Text="{Binding ProcessArchitecture, StringFormat=Архитектура: {0}}" />
+                                <TextBlock Text="{Binding FrameworkVersion, StringFormat=.NET: {0}}" />
+                                <TextBlock Text="{Binding AvailableRamMb, StringFormat=Доступная RAM: {0} МБ}" />
+                                <TextBlock Text="{Binding AvailableDiskSpace, StringFormat=Свободное место: {0}}" />
+                                <TextBlock Text="{Binding SafeUpdateUrl, StringFormat=Сервис обновлений: {0}}" />
+                                <TextBlock Text="Секретные токены и OAuth-коды в отчёт не включаются." Foreground="{StaticResource SuccessBrush}" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <WrapPanel><Button Content="Проверить соединение" Command="{Binding CheckLauncherUpdateCommand}" /><Button Content="Копировать отчёт" Command="{Binding CopyDiagnosticsCommand}" /><Button Content="Открыть логи" Command="{Binding OpenLogsCommand}" /></WrapPanel>
+                    </StackPanel>
+                </TabItem>
+
+                <TabItem>
+                    <StackPanel>
+                        <TextBlock Text="О программе" Style="{StaticResource SectionTitle}" />
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding ProductName}" FontSize="28" FontWeight="SemiBold" />
+                                <TextBlock Text="Безопасный Windows-лаунчер на .NET 10, WPF, CmlLib.Core и Velopack." Margin="0,10" />
+                                <TextBlock Text="Официальный Microsoft-вход, проверка владения Java Edition, подписанные манифесты RSA-PSS, SHA-256 и транзакционный rollback." Foreground="{StaticResource MutedTextBrush}" />
+                                <Button Content="Поддержка" Command="{Binding OpenSupportCommand}" HorizontalAlignment="Left" Margin="0,16,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </Grid>
+</Window>

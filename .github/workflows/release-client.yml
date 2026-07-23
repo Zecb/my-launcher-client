@@ -1,0 +1,149 @@
+name: Release client
+
+on:
+  push:
+    tags:
+      - 'client-v*'
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Validate tag and release conflict
+        id: version
+        shell: pwsh
+        run: |
+          $tag = '${{ github.ref_name }}'
+          if ($tag -notmatch '^client-v(?<version>0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$') {
+            throw "Tag must be client-vMAJOR.MINOR.PATCH or a valid prerelease. Got: $tag"
+          }
+          $version = $Matches.version
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) { throw "GitHub Release already exists for $tag; refusing to overwrite it." }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "channel=$(if ($version.Contains('-')) { 'beta' } else { 'stable' })" >> $env:GITHUB_OUTPUT
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install Java 21 for the existing Fabric project
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install pinned Gradle for the existing project without a wrapper
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.14.3'
+          cache-provider: basic
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build existing client when Gradle sources are present
+        shell: pwsh
+        run: |
+          if (Test-Path -LiteralPath '.\gradlew.bat') {
+            .\gradlew.bat build --no-daemon
+            if ($LASTEXITCODE -ne 0) { throw 'Gradle client build failed.' }
+          } elseif (Test-Path -LiteralPath '.\build.gradle') {
+            gradle build --no-daemon
+            if ($LASTEXITCODE -ne 0) { throw 'Gradle client build failed.' }
+          } else {
+            Write-Warning 'Gradle sources are absent; client-payload must already contain release files.'
+          }
+
+      - name: Prepare allowed client payload
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path client-payload, client-payload/mods | Out-Null
+          $jars = Get-ChildItem -Path build/libs -Filter *.jar -File -ErrorAction SilentlyContinue |
+            Where-Object Name -NotMatch '(sources|javadoc)' | Sort-Object LastWriteTimeUtc -Descending
+          if ($jars.Count -gt 0) { Copy-Item -LiteralPath $jars[0].FullName -Destination client-payload/mods/my-client.jar -Force }
+          if ((Get-ChildItem client-payload -File -Recurse).Count -eq 0) {
+            throw 'client-payload is empty. Add only your own client/mod/config/resources before release.'
+          }
+
+      - name: Restore and build ManifestGenerator
+        run: |
+          dotnet restore tools/ManifestGenerator/ManifestGenerator.csproj --configfile NuGet.Config
+          dotnet build tools/ManifestGenerator/ManifestGenerator.csproj -c Release --no-restore
+
+      - name: Download previous manifest when available
+        id: previous
+        shell: pwsh
+        run: |
+          $releases = gh release list --exclude-drafts --limit 100 --json tagName | ConvertFrom-Json
+          $previous = $releases | Where-Object tagName -Like 'client-v*' | Select-Object -First 1
+          if ($null -ne $previous) {
+            New-Item -ItemType Directory -Force -Path artifacts/previous | Out-Null
+            gh release download $previous.tagName --pattern manifest.json --dir artifacts/previous
+            if ($LASTEXITCODE -ne 0) { throw 'Could not download the previous manifest.' }
+            "argument=--previous-manifest artifacts/previous/manifest.json" >> $env:GITHUB_OUTPUT
+          } else {
+            "argument=" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Generate and sign manifest
+        shell: pwsh
+        env:
+          MANIFEST_PRIVATE_KEY: ${{ secrets.CLIENT_MANIFEST_PRIVATE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:MANIFEST_PRIVATE_KEY)) { throw 'CLIENT_MANIFEST_PRIVATE_KEY is not configured.' }
+          $keyPath = Join-Path $env:RUNNER_TEMP 'client-manifest-private.pem'
+          [IO.File]::WriteAllText($keyPath, $env:MANIFEST_PRIVATE_KEY, [Text.UTF8Encoding]::new($false))
+          $arguments = @(
+            '--input', 'client-payload',
+            '--output', 'artifacts/client-release',
+            '--assets-output', 'artifacts/client-assets',
+            '--url-mode', 'github',
+            '--client-id', 'my-client',
+            '--version', '${{ steps.version.outputs.version }}',
+            '--channel', '${{ steps.version.outputs.channel }}',
+            '--minimum-launcher-version', '1.0.0',
+            '--minecraft-version', '1.21.4',
+            '--loader-type', 'fabric',
+            '--loader-version', '0.16.14',
+            '--base-url', 'https://github.com/GITHUB_OWNER/GITHUB_REPOSITORY/releases/download/${{ github.ref_name }}/',
+            '--private-key', $keyPath
+          )
+          if ('${{ steps.previous.outputs.argument }}') { $arguments += @('--previous-manifest', 'artifacts/previous/manifest.json') }
+          dotnet run --project tools/ManifestGenerator/ManifestGenerator.csproj -c Release --no-build -- @arguments
+          if ($LASTEXITCODE -ne 0) { throw 'Manifest generation or signing failed.' }
+
+      - name: Create draft release
+        run: gh release create ${{ github.ref_name }} --draft --title "MyClient ${{ steps.version.outputs.version }}" --notes "Signed client update ${{ steps.version.outputs.version }}"
+
+      - name: Upload every payload and manifest asset
+        shell: pwsh
+        run: |
+          Get-ChildItem artifacts/client-assets -File | ForEach-Object {
+            gh release upload '${{ github.ref_name }}' $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Upload failed: $($_.Name)" }
+          }
+          gh release upload '${{ github.ref_name }}' artifacts/client-release/manifest.json artifacts/client-release/manifest.sig
+          if ($LASTEXITCODE -ne 0) { throw 'Manifest upload failed.' }
+
+      - name: Publish only after signature and all uploads succeeded
+        run: gh release edit ${{ github.ref_name }} --draft=false --verify-tag
+
+      - name: Upload manifest evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: client-manifest-${{ steps.version.outputs.version }}
+          path: |
+            artifacts/client-release/manifest.json
+            artifacts/client-release/manifest.sig
+          if-no-files-found: error

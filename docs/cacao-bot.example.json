@@ -1,0 +1,69 @@
+{
+  "Modules": {
+    "CacaoBot": {
+      "enabled": false,
+      "keyCode": -1,
+      "Settings": {
+        "Режим топора": "Лучший топор",
+        "Минимальная прочность": 20.0,
+        "Радиус подбора": 5.0,
+        "Тайм-аут подбора": 5.0,
+        "Режим посадки": "Только восстановление",
+        "Резерв какао-бобов": 64.0,
+        "Порог выгрузки": 128.0,
+        "Минимум свободных слотов": 3.0,
+        "Интервал сканирования": 5.0,
+        "Интервал проверки роста": 30.0,
+        "Блоков сканирования за тик": 384.0,
+        "Режим маршрута": "Змейка",
+        "Максимальная длина пути": 96.0,
+        "Максимальная высота падения": 3.0,
+        "Тайм-аут застревания": 3.0,
+        "Повторов маршрута": 3.0,
+        "Разрешить бочки": true,
+        "Разрешить шалкеры": false,
+        "Пауза при уроне": true,
+        "Пауза при игроке рядом": false,
+        "Пауза при опасном мобе": true,
+        "Пауза в инвентаре": true,
+        "Пауза в чате": true,
+        "Пауза при отключении": true,
+        "Радиус безопасности": 8.0,
+        "Предметы для выгрузки": ["cocoa_beans"]
+      },
+      "CacaoProfiles": {
+        "example.org|example.org|minecraft:overworld": {
+          "serverAddress": "example.org",
+          "worldIdentifier": "example.org",
+          "dimension": "minecraft:overworld",
+          "region": {
+            "pos1": {
+              "x": 100,
+              "y": 64,
+              "z": 100,
+              "serverAddress": "example.org",
+              "worldIdentifier": "example.org",
+              "dimension": "minecraft:overworld"
+            },
+            "pos2": {
+              "x": 120,
+              "y": 70,
+              "z": 140,
+              "serverAddress": "example.org",
+              "worldIdentifier": "example.org",
+              "dimension": "minecraft:overworld"
+            }
+          },
+          "manualChest": 2748779110464
+        }
+      },
+      "CacaoAllTimeStatistics": {
+        "harvested": 0,
+        "replanted": 0,
+        "beansCollected": 0,
+        "beansDeposited": 0,
+        "errors": 0
+      }
+    }
+  }
+}

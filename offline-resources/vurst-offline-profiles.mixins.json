@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "vurst.visual.utility.mixin.addon",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["ModuleManagerRegistrationMixin", "CommandManagerRegistrationMixin", "CombatSprintResetMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

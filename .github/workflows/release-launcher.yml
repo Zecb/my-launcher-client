@@ -1,0 +1,119 @@
+name: Release launcher
+
+on:
+  push:
+    tags:
+      - 'launcher-v*'
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: '1'
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Validate tag and release conflict
+        id: version
+        shell: pwsh
+        run: |
+          $tag = '${{ github.ref_name }}'
+          if ($tag -notmatch '^launcher-v(?<version>0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$') {
+            throw "Tag must be launcher-vMAJOR.MINOR.PATCH or a valid prerelease. Got: $tag"
+          }
+          $version = $Matches.version
+          $channel = if ($version.Contains('-')) { 'beta' } else { 'stable' }
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) { throw "GitHub Release already exists for $tag; refusing to overwrite it." }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "channel=$channel" >> $env:GITHUB_OUTPUT
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore MyClientLauncher.sln --configfile NuGet.Config
+
+      - name: Verify formatting
+        run: dotnet format MyClientLauncher.sln --verify-no-changes --no-restore
+
+      - name: Build and test
+        shell: pwsh
+        run: |
+          dotnet build MyClientLauncher.sln -c Release --no-restore -p:Version=${{ steps.version.outputs.version }}
+          dotnet test MyClientLauncher.sln -c Release --no-build -- --minimum-expected-tests 1 --report-xunit-trx
+
+      - name: Publish self-contained win-x64
+        run: dotnet publish src/MyClientLauncher.App/MyClientLauncher.App.csproj -c Release -r win-x64 --self-contained true -p:Version=${{ steps.version.outputs.version }} -o artifacts/publish
+
+      - name: Optional Authenticode signing
+        shell: pwsh
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:CERTIFICATE_BASE64)) {
+            Write-Warning 'WINDOWS_CERTIFICATE_BASE64 is not configured. Creating an unsigned test release.'
+            exit 0
+          }
+          $certificatePath = Join-Path $env:RUNNER_TEMP 'launcher-signing.pfx'
+          [IO.File]::WriteAllBytes($certificatePath, [Convert]::FromBase64String($env:CERTIFICATE_BASE64))
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter signtool.exe -Recurse |
+            Where-Object FullName -Match '\\x64\\' | Sort-Object FullName -Descending | Select-Object -First 1
+          if ($null -eq $signtool) { throw 'signtool.exe was not found on the runner.' }
+          & $signtool.FullName sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $certificatePath /p $env:CERTIFICATE_PASSWORD artifacts/publish/MyClientLauncher.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Authenticode signing failed.' }
+
+      - name: Install pinned Velopack CLI
+        run: dotnet tool install --global vpk --version 1.2.0
+
+      - name: Download previous Velopack release for delta
+        shell: pwsh
+        run: |
+          $published = gh release list --exclude-drafts --limit 1 --json tagName | ConvertFrom-Json
+          if ($published.Count -gt 0) {
+            vpk download github --repoUrl https://github.com/${{ github.repository }} --token $env:GH_TOKEN --channel ${{ steps.version.outputs.channel }} --outputDir artifacts/releases
+            if ($LASTEXITCODE -ne 0) { throw 'Could not download the previous Velopack release.' }
+          } else {
+            Write-Warning 'No previous release exists; the first release will not contain a delta package.'
+          }
+
+      - name: Build Velopack packages
+        run: >-
+          vpk pack
+          --packId MyClientLauncher
+          --packVersion ${{ steps.version.outputs.version }}
+          --packDir artifacts/publish
+          --mainExe MyClientLauncher.exe
+          --packTitle "MyClient Launcher"
+          --packAuthors "GITHUB_OWNER"
+          --channel ${{ steps.version.outputs.channel }}
+          --runtime win-x64
+          --outputDir artifacts/releases
+
+      - name: Upload draft Velopack release
+        shell: pwsh
+        run: |
+          vpk upload github --repoUrl https://github.com/${{ github.repository }} --token $env:GH_TOKEN --channel ${{ steps.version.outputs.channel }} --outputDir artifacts/releases --tag ${{ github.ref_name }} --releaseName "MyClient Launcher ${{ steps.version.outputs.version }}"
+          if ($LASTEXITCODE -ne 0) { throw 'Velopack asset upload failed; the release was not published.' }
+
+      - name: Publish release after every asset is uploaded
+        run: gh release edit ${{ github.ref_name }} --draft=false --verify-tag
+
+      - name: Upload CI package evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: velopack-${{ steps.version.outputs.version }}
+          path: artifacts/releases
+          if-no-files-found: error

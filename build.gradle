@@ -1,0 +1,83 @@
+plugins {
+    id "fabric-loom" version "1.11.8"
+}
+
+def launcherMemoryMb = providers.gradleProperty("launcherMemoryMb")
+        .map { value -> Math.max(1024, Math.min(32768, value as int)) }
+        .orElse(4096)
+def launcherRunDir = providers.gradleProperty("launcherRunDir").orElse("run")
+
+repositories {
+    mavenCentral()
+    maven { url "https://maven.fabricmc.net/" }
+    flatDir { dirs "libs" }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:1.21.4"
+    mappings "net.fabricmc:yarn:1.21.4+build.8:v2"
+    modImplementation "net.fabricmc:fabric-loader:0.16.14"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:0.119.4+1.21.4"
+    modRuntimeOnly "local:Vurst-Visual-patched:1.0"
+    compileOnly files("libs/Vurst-Visual-patched.jar")
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+loom {
+    runs {
+        client {
+            runDir launcherRunDir.get()
+            vmArgs "-Xms512m", "-Xmx${launcherMemoryMb.get()}m"
+        }
+    }
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs = [projectDir]
+            include "vurst/visual/client/screens/accounts/**/*.java"
+            include "vurst/visual/client/modules/impl/utility/Test.java"
+            include "vurst/visual/client/modules/impl/utility/AimBot.java"
+            include "vurst/visual/client/modules/impl/utility/TriggerBot.java"
+            include "vurst/visual/client/modules/impl/utility/Combat.java"
+            include "vurst/visual/client/modules/impl/utility/combat/**/*.java"
+            include "vurst/visual/client/modules/impl/utility/CacaoBot.java"
+            include "vurst/visual/client/modules/impl/utility/cacao/**/*.java"
+            include "vurst/visual/client/modules/impl/utility/AutoAppleFarm.java"
+            include "vurst/visual/client/modules/impl/utility/autoapple/**/*.java"
+            include "vurst/visual/client/modules/impl/utility/MineTest.java"
+            include "vurst/visual/client/modules/impl/utility/MineHelper2.java"
+            include "vurst/visual/client/modules/impl/utility/test/**/*.java"
+            include "vurst/visual/client/modules/impl/utility/minetest/**/*.java"
+            include "vurst/visual/base/comand/impl/MineTestCommand.java"
+            include "vurst/visual/base/comand/impl/CacaoBotCommand.java"
+            include "vurst/visual/base/comand/impl/AutoAppleFarmCommand.java"
+            include "vurst/visual/utility/mixin/addon/**/*.java"
+        }
+        resources {
+            srcDirs = ["offline-resources"]
+        }
+    }
+}
+
+tasks.register("testCacaoBot", JavaExec) {
+    group = "verification"
+    description = "Runs dependency-free CacaoBot unit tests"
+    dependsOn classes
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = "vurst.visual.client.modules.impl.utility.cacao.test.CacaoBotUnitTests"
+}
+
+tasks.register("testAutoAppleFarm", JavaExec) {
+    group = "verification"
+    description = "Runs dependency-free Auto Apple Farm unit tests"
+    dependsOn classes
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = "vurst.visual.client.modules.impl.utility.autoapple.test.AutoAppleFarmUnitTests"
+}

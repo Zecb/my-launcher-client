@@ -1,0 +1,7 @@
+# Команды модуля Test. Изменяйте только текст после знака =
+# Все команды должны начинаться со знака /
+# {price} заменяется точной ценой из настроек модуля
+SELL_COMMAND=/ah sell gui {price}
+AUCTION_COMMAND=/ah
+WOOD_SEARCH_COMMAND=/ah search дерево
+SHOP_COMMAND=/shop

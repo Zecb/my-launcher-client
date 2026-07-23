@@ -1,0 +1,14 @@
+{
+  "mappings": {
+    "vurst/visual/utility/mixin/addon/CombatSprintResetMixin": {
+      "tickMovement": "Lnet/minecraft/class_746;method_6007()V"
+    }
+  },
+  "data": {
+    "named:intermediary": {
+      "vurst/visual/utility/mixin/addon/CombatSprintResetMixin": {
+        "tickMovement": "Lnet/minecraft/class_746;method_6007()V"
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "vurst-offline-profiles",
+  "version": "1.0.0",
+  "name": "Vurst Offline Profiles",
+  "description": "Local offline profile manager for Vurst Visual",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["vurst.visual.client.screens.accounts.OfflineProfilesEntrypoint"]
+  },
+  "mixins": ["vurst-offline-profiles.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "fabric-api": "*",
+    "minecraft": "1.21.4",
+    "vurstvisual": "*"
+  }
+}

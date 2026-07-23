@@ -1,0 +1,50 @@
+/reg 1234567
+/piona
+/ah sell 400k
+/ah sell 300k
+/an202
+/ah sell 200k
+/warp warden
+/warp ward01
+/warp ward77
+/warp warden88
+/warp warden13t1531
+/ah search инвиз
+/warp warden13t1531
+/free
+/ah
+/ah sell 200k
+/ah sell 100k
+/ah search Пласт
+/ah
+/ah sell 100k
+/ah search Изумруд
+/ah search Дерево
+/an505
+/ah
+/reg 123456
+/free
+/ah sell 200k
+/ah sell 50k
+/ah sell 20k
+/reg
+/reg 123456
+/free
+/ah sell 500k
+/ah
+/an506
+/clan invest 28kk
+/ah
+/clan storage
+/clan invest 3kk
+/ah
+/an317
+/ah
+/reg 123456
+/FREE
+/free
+/ah sellgui 200k
+/ah
+/ah sellgui 1650k
+/ah sellgui 165k
+/gamerule randomTickSpeed 20
